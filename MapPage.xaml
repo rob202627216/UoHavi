@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="UoHavi.MapPage"
+             Title="MapPage">
+    <Grid>
+        <Image
+            x:Name="Map"
+            Source="img_map_temp.png"
+            HorizontalOptions="Center"
+            VerticalOptions="Center"
+            Aspect="AspectFill"
+            SemanticProperties.Description="Background Map" />
+        <Image
+            x:Name="Persona"
+            Source="img_map_person.png"
+            HeightRequest="75"
+            Aspect="AspectFit"
+            SemanticProperties.Description="You" />
+    </Grid>
+</ContentPage>

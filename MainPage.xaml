@@ -25,10 +25,10 @@
                 SemanticProperties.Description="Welcome to dot net Multi platform App U I" />
 
             <Button
-                x:Name="CounterBtn"
-                Text="Click me" 
-                SemanticProperties.Hint="Counts the number of times you click"
-                Clicked="OnCounterClicked"
+                x:Name="StartBtn"
+                Text="Press to start" 
+                SemanticProperties.Hint="Starts the map app."
+                Clicked="OnStartClicked"
                 HorizontalOptions="Fill" />
         </VerticalStackLayout>
     </ScrollView>
