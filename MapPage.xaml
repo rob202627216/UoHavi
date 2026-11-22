@@ -2,26 +2,27 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="UoHavi.MapPage"
+             BackgroundColor="#151515"
              Title="MapPage">
     <Grid>
         <Image
             x:Name="MapBack"
-            Source="img_map_temp.png"
-            HorizontalOptions="Center"
-            VerticalOptions="Center"
-            Aspect="AspectFill"
+            Source="img_temp_map_floor1.png"
+            WidthRequest="1500"
+            HeightRequest="1500"
             SemanticProperties.Description="Background Map" />
         <Image
             x:Name="Persona"
-            Source="img_map_person.png"
+            Source="img_persona.png"
             HeightRequest="75"
-            Aspect="AspectFit"
             SemanticProperties.Description="You" />
+        <Image
+            x:Name="Pin"
+            Source="img_destination.png"
+            HeightRequest="75"
+            SemanticProperties.Description="Your destination" />
         <Label
-            x:Name="RotLabel"
-            HorizontalOptions="Fill"
-            VerticalOptions="Start"
-            TextColor="Red"
-        />
+            x:Name="DataLabel"
+            TextColor="Red"/>
     </Grid>
 </ContentPage>
