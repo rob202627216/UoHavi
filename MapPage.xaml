@@ -5,7 +5,7 @@
              Title="MapPage">
     <Grid>
         <Image
-            x:Name="Map"
+            x:Name="MapBack"
             Source="img_map_temp.png"
             HorizontalOptions="Center"
             VerticalOptions="Center"
@@ -17,5 +17,11 @@
             HeightRequest="75"
             Aspect="AspectFit"
             SemanticProperties.Description="You" />
+        <Label
+            x:Name="RotLabel"
+            HorizontalOptions="Fill"
+            VerticalOptions="Start"
+            TextColor="Red"
+        />
     </Grid>
 </ContentPage>
