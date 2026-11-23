@@ -1,4 +1,5 @@
-﻿using ZXing.Net.Maui;
+﻿using Newtonsoft.Json;
+using ZXing.Net.Maui;
 using ZXing.Net.Maui.Controls;
 
 namespace UoHavi
@@ -40,12 +41,10 @@ namespace UoHavi
                     else {
                         string[] reader_data = result.Value.Split(',');
                         string dataMap = reader_data[1];
-                        float dataX = float.Parse(reader_data[2]);
-                        float dataY = float.Parse(reader_data[3]);
-                        int dataFloor = int.Parse(reader_data[4]);
-                        await Navigation.PushAsync(new MapPage(dataMap, dataX, dataY, dataFloor));
+                        int dataStartPoint = int.Parse(reader_data[2]);
+                        int dataFloor = int.Parse(reader_data[3]);
+                        await Navigation.PushAsync(new MapPage(dataMap, dataStartPoint, dataFloor));
                     }
-                    DataLabel.Text = $"Data: {result.Value}";
                 });
             }
         }

@@ -1,18 +1,25 @@
+using Microsoft.Maui.Controls.Shapes;
+using Newtonsoft.Json;
+
 namespace UoHavi;
 
 public partial class MapPage : ContentPage
 {
     private int currentFloor = 0;
+    private int currentPoint = 0;
+    private int[] currentLinks;
     private int destinationFloor = 0;
+    private int destinationPoint = 1;
     private float THRESHOLD = 1.1f;
 
-	public MapPage(string targetMap, float startX, float startY, int startFloor) {
+	public MapPage(string targetMap, int startPoint, int startFloor) {
 		InitializeComponent();
 
         MapBack.Source = $"img_{targetMap}_floor{startFloor}";
-        MapBack.TranslationX = startX;
-        MapBack.TranslationY = startY;
+        currentPoint = startPoint;
         currentFloor = startFloor;
+
+        LoadMapData(targetMap);
 
         if (currentFloor != destinationFloor) {
             Pin.IsVisible = false;
@@ -26,6 +33,44 @@ public partial class MapPage : ContentPage
         if (Accelerometer.Default.IsSupported) {
             Accelerometer.Default.ReadingChanged += AccelChanged;
             Accelerometer.Default.Start(SensorSpeed.Game);
+        }
+    }
+
+    private void LoadMapData(string mapName)
+    {
+        //using (StreamReader r = new StreamReader($"maps/{mapName}_data.json"))
+        //{
+        //    string json = r.ReadToEnd();
+        //    List<Item> items = JsonConvert.DeserializeObject<List<Item>>(json);
+        //}
+        using (StreamReader r = new StreamReader($"{Directory.GetCurrentDirectory()}/Maps/{mapName}_data.json"))
+        {
+            string json = r.ReadToEnd();
+
+            dynamic array = JsonConvert.DeserializeObject(json);
+
+            foreach (var item in array)
+            {
+                if (item.floor != currentFloor) { continue; }
+                if (item.points != currentPoint) { continue; }
+                MapBack.TranslationX = item.points[currentPoint, 0];
+                MapBack.TranslationY = item.points[currentPoint, 1];
+                currentLinks = item.links[currentPoint];
+            }
+        }
+    }
+
+    private void DrawLinks() {
+        foreach(int l in currentLinks) {
+            Line newL = new Line
+            {
+                Stroke = Color.FromArgb("#D7F77C"),
+                StrokeThickness = 8,
+                X1 = 0,
+                Y1 = 0,
+                X2 = currentLinks[256],
+                Y2 = currentLinks[256]
+            };
         }
     }
 
