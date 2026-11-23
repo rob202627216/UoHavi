@@ -66,11 +66,11 @@
 	</ItemGroup>
 
 	<ItemGroup>
-	  <None Remove="Maps\temp_map_data.json" />
+	  <None Remove="Resources\Maps\temp_map_data.json" />
 	</ItemGroup>
 
 	<ItemGroup>
-	  <MauiAsset Include="Maps\temp_map_data.json">
+	  <MauiAsset Include="Resources\Maps\temp_map_data.json">
 	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
 	  </MauiAsset>
 	</ItemGroup>

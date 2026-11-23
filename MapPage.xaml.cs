@@ -43,20 +43,26 @@ public partial class MapPage : ContentPage
         //    string json = r.ReadToEnd();
         //    List<Item> items = JsonConvert.DeserializeObject<List<Item>>(json);
         //}
-        using (StreamReader r = new StreamReader($"{AppDomain.CurrentDomain.BaseDirectory}/Maps/{mapName}_data.json"))
-        {
-            string json = r.ReadToEnd();
 
-            dynamic array = JsonConvert.DeserializeObject(json);
+        DataLabel.Text = File.Exists($"{Resources}/Maps/{mapName}_data.json").ToString();
 
-            foreach (var item in array)
-            {
-                if (item.floor != currentFloor) { continue; }
-                if (item.points != currentPoint) { continue; }
-                MapBack.TranslationX = item.points[currentPoint, 0];
-                MapBack.TranslationY = item.points[currentPoint, 1];
-            }
-        }
+        
+        //using (StreamReader r = new StreamReader($"{AppDomain.CurrentDomain.BaseDirectory}/Resources/Maps/{mapName}_data.json"))
+        //{
+        //    string json = r.ReadToEnd();
+
+        //    dynamic array = JsonConvert.DeserializeObject(json);
+
+        //    DataLabel.Text = "Map data loaded!";
+
+        //    /*foreach (var item in array)
+        //    {
+        //        if (item.floor != currentFloor) { continue; }
+        //        if (item.points != currentPoint) { continue; }
+        //        MapBack.TranslationX = item.points[currentPoint, 0];
+        //        MapBack.TranslationY = item.points[currentPoint, 1];
+        //    }*/
+        //}
     }
 
     private void DrawLinks() {
