@@ -43,7 +43,7 @@ public partial class MapPage : ContentPage
         //    string json = r.ReadToEnd();
         //    List<Item> items = JsonConvert.DeserializeObject<List<Item>>(json);
         //}
-        using (StreamReader r = new StreamReader($"{Directory.GetCurrentDirectory()}/Maps/{mapName}_data.json"))
+        using (StreamReader r = new StreamReader($"{AppDomain.CurrentDomain.BaseDirectory}/Maps/{mapName}_data.json"))
         {
             string json = r.ReadToEnd();
 
@@ -55,7 +55,6 @@ public partial class MapPage : ContentPage
                 if (item.points != currentPoint) { continue; }
                 MapBack.TranslationX = item.points[currentPoint, 0];
                 MapBack.TranslationY = item.points[currentPoint, 1];
-                currentLinks = item.links[currentPoint];
             }
         }
     }
