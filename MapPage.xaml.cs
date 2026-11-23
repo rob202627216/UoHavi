@@ -1,5 +1,3 @@
-using System.Text.Json;
-
 namespace UoHavi;
 
 public partial class MapPage : ContentPage
@@ -19,10 +17,6 @@ public partial class MapPage : ContentPage
         if (currentFloor != destinationFloor) {
             Pin.IsVisible = false;
         }
-
-        // get current points
-        string[] lines = File.ReadAllLines($"Resources/Maps/{targetMap}_floor{startFloor}_points.txt");
-        DataLabel.Text = lines[0];
 
         // start monitoring
         if (Compass.Default.IsSupported) {
