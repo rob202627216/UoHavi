@@ -1,16 +1,29 @@
 using Microsoft.Maui.Controls.Shapes;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace UoHavi;
+
+public class MyMapData {
+    public List<FloorData> allFloors = new List<FloorData>();
+}
+public class FloorData {
+    public string floor { get; set; }
+    public int[][] points { get; set; }
+    public int[][] links { get; set; }
+}
 
 public partial class MapPage : ContentPage
 {
     private int currentFloor = 0;
     private int currentPoint = 0;
-    private int[] currentLinks;
     private int destinationFloor = 0;
     private int destinationPoint = 1;
     private float THRESHOLD = 1.1f;
+
+    private List<Line> drawnLinks = new List<Line>();
+
+    private MyMapData map;
 
 	public MapPage(string targetMap, int startPoint, int startFloor) {
 		InitializeComponent();
@@ -36,46 +49,40 @@ public partial class MapPage : ContentPage
         }
     }
 
-    private void LoadMapData(string mapName)
+    private async void LoadMapData(string mapName)
     {
-        //using (StreamReader r = new StreamReader($"maps/{mapName}_data.json"))
-        //{
-        //    string json = r.ReadToEnd();
-        //    List<Item> items = JsonConvert.DeserializeObject<List<Item>>(json);
-        //}
+        using Stream fileStream = await FileSystem.Current.OpenAppPackageFileAsync($"Maps/{mapName}_data.json");
+        using StreamReader r = new StreamReader(fileStream);
 
-        DataLabel.Text = File.Exists($"{Resources}/Maps/{mapName}_data.json").ToString();
+        string content = await r.ReadToEndAsync();
+        map = JsonConvert.DeserializeObject<MyMapData>(content);
 
-        
-        //using (StreamReader r = new StreamReader($"{AppDomain.CurrentDomain.BaseDirectory}/Resources/Maps/{mapName}_data.json"))
-        //{
-        //    string json = r.ReadToEnd();
+        Persona.TranslationX = map.allFloors[currentFloor].points[currentPoint][0];
+        Persona.TranslationX = map.allFloors[currentFloor].points[currentPoint][1];
 
-        //    dynamic array = JsonConvert.DeserializeObject(json);
-
-        //    DataLabel.Text = "Map data loaded!";
-
-        //    /*foreach (var item in array)
-        //    {
-        //        if (item.floor != currentFloor) { continue; }
-        //        if (item.points != currentPoint) { continue; }
-        //        MapBack.TranslationX = item.points[currentPoint, 0];
-        //        MapBack.TranslationY = item.points[currentPoint, 1];
-        //    }*/
-        //}
+        DrawLinks(map.allFloors[currentFloor]);
     }
 
-    private void DrawLinks() {
-        foreach(int l in currentLinks) {
-            Line newL = new Line
+    private void DrawLinks(FloorData floor) {
+        for (int i = 0; i < floor.points.Length; i++)
+        {
+            for (int j = 0; j < floor.links[i].Length; j++)
             {
-                Stroke = Color.FromArgb("#D7F77C"),
-                StrokeThickness = 8,
-                X1 = 0,
-                Y1 = 0,
-                X2 = currentLinks[256],
-                Y2 = currentLinks[256]
-            };
+                int startX = floor.points[i][0];
+                int startY = floor.points[i][1];
+                int endX = floor.points[floor.links[i][j]][0];
+                int endY = floor.points[floor.links[i][j]][1];
+
+                Line linkLine = new Line();
+                linkLine.Stroke = Color.FromArgb("#D7F77C");
+                linkLine.StrokeThickness = 4f;
+                linkLine.X1 = startX;
+                linkLine.Y1 = startY;
+                linkLine.X2 = endX;
+                linkLine.Y2 = endY;
+                _main.Children.Add(linkLine);
+                drawnLinks.Add(linkLine);
+            }
         }
     }
 
@@ -109,5 +116,11 @@ public partial class MapPage : ContentPage
             MapBack.TranslationX - (deltaX * 30f),
             MapBack.TranslationY - (deltaY * 30f),
             250);
+        foreach(Line l in drawnLinks) {
+            l.TranslateToAsync(
+                l.TranslationX - (deltaX * 30f),
+                l.TranslationY - (deltaY * 30f)
+            );
+        }
     }
 }

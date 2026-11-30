@@ -4,7 +4,7 @@
              x:Class="UoHavi.MapPage"
              BackgroundColor="#151515"
              Title="MapPage">
-    <Grid>
+    <Grid x:Name="_main">
         <Image
             x:Name="MapBack"
             Source="img_temp_map_floor1.png"

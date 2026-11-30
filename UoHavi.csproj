@@ -66,13 +66,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-	  <None Remove="Resources\Maps\temp_map_data.json" />
-	</ItemGroup>
-
-	<ItemGroup>
-	  <MauiAsset Include="Resources\Maps\temp_map_data.json">
-	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-	  </MauiAsset>
+	  <None Remove="Resources\Raw\Maps\temp_map_data.json" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -81,6 +75,12 @@
 		<PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
 		<PackageReference Include="Plugin.Maui.Pedometer" Version="1.0.0" />
 		<PackageReference Include="ZXing.Net.Maui.Controls" Version="0.10.4" />
+	</ItemGroup>
+
+	<ItemGroup>
+	  <MauiAsset Update="Resources\Raw\Maps\temp_map_data.json">
+	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+	  </MauiAsset>
 	</ItemGroup>
 
 	<ItemGroup>
