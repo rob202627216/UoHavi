@@ -12,17 +12,23 @@ public class FloorData {
     public string floor { get; set; }
     public int[][] points { get; set; }
     public int[][] links { get; set; }
+    public int[] safeLinks { get; set; }
+    public int[] upDowns { get; set; }
 }
 
 public partial class MapPage : ContentPage
 {
+    private List<int> reguPath = new List<int>();
+    private List<int> safePath = new List<int>();
     private int currentFloor = 0;
     private int currentPoint = 0;
     private int destinationFloor = 0;
     private int destinationPoint = 1;
     private float THRESHOLD = 1.1f;
+    bool usingSafeMode = false; // accessibility paths
 
-    private List<View> shapedPoints = new List<View>();
+    Color pathColour = Color.FromArgb("#D7F77C"); // normal path colour
+    Color safePathColour = Color.FromArgb("#3859FF"); // colour for accessibility paths
 
     private List<View> drawnLinks = new List<View>();
 
@@ -52,6 +58,18 @@ public partial class MapPage : ContentPage
         }
     }
 
+    private async void OnSafeButtonClick(object? sender, EventArgs e)
+    {
+        usingSafeMode = !usingSafeMode;
+        if (usingSafeMode) {
+            SafeModeButton.Source = "img_safe_button_on";
+        }
+        else {
+            SafeModeButton.Source = "img_safe_button_off";
+        }
+        
+    }
+
     private async void LoadMapData(string mapName)
     {
         using Stream fileStream = await FileSystem.Current.OpenAppPackageFileAsync($"Maps/{mapName}_data.json");
@@ -63,20 +81,18 @@ public partial class MapPage : ContentPage
         Persona.TranslationX = map.allFloors[currentFloor].points[currentPoint][0];
         Persona.TranslationX = map.allFloors[currentFloor].points[currentPoint][1];
 
-        foreach (int[] p in map.allFloors[currentFloor].points) {
-            foreach(int val in p) {
-                DataLabel.Text += $"{val}, ";
-            }
-            DataLabel.Text += "\n";
-        }
         DrawLinks(map.allFloors[currentFloor]);
+    }
+
+    private void MapOutPath(FloorData floor) {
+        // 
     }
 
     private void DrawLinks(FloorData floor) {
         for (int i = 0; i < floor.points.Length; i++)
         {
-            int startX = floor.points[i][0];
-            int startY = floor.points[i][1];
+            double startX = floor.points[i][0] * -1;
+            double startY = floor.points[i][1] * -1;
 
             Image tester = new Image
             {
@@ -87,32 +103,32 @@ public partial class MapPage : ContentPage
 
             _main.Children.Add(tester);
             drawnLinks.Add(tester);
-            shapedPoints.Add(tester);
 
-            tester.TranslationX = -startX;
-            tester.TranslationY = -startY;
-        }
-        for (int i = 0; i < shapedPoints.Count; i++) {
+            tester.TranslationX = startX;
+            tester.TranslationY = startY;
+
             for (int j = 0; j < floor.links[i].Length; j++) {
                 int target = floor.links[i][j];
 
-                double startX = shapedPoints[i].Bounds.X + (shapedPoints[i].Width / 2);
-                double startY = shapedPoints[i].Bounds.Y + (shapedPoints[i].Height / 2);
-
-                double endX = shapedPoints[target].Bounds.X + (shapedPoints[target].Width / 2);
-                double endY = shapedPoints[target].Bounds.Y + (shapedPoints[target].Height / 2);
+                double endX = floor.points[target][0] * -1;
+                double endY = floor.points[target][1] * -1;
 
                 Line linkLine = new Line()
                 {
                     Stroke = Color.FromArgb("#D7F77C"),
-                    StrokeThickness = 16,
-                    X1 = startX,
-                    Y1 = startY,
-                    X2 = endX,
-                    Y2 = endY
+                    StrokeThickness = 8,
+                    X1 = startX + 750,
+                    Y1 = startY + 750,
+                    X2 = endX + 750,
+                    Y2 = endY + 750
                 };
+                linkLine.TranslationX -= 530;
+                linkLine.TranslationY -= 330;
 
-                _main.Children.Insert(0, linkLine);
+                linkLine.HorizontalOptions = LayoutOptions.Start;
+                linkLine.VerticalOptions = LayoutOptions.Start;
+
+                _main.Children.Add(linkLine);
                 drawnLinks.Add(linkLine);
             }
         }

@@ -23,8 +23,14 @@
             HeightRequest="75"
             ZIndex="99"
             SemanticProperties.Description="Your destination" />
-        <Label
-            x:Name="DataLabel"
-            TextColor="Red"/>
+        <ImageButton 
+            x:Name="SafeModeButton"
+            Source="img_safe_button_off.png"
+            Clicked="OnSafeButtonClick"
+            HorizontalOptions="End"
+            VerticalOptions="Center"
+            Scale=".25"
+            AnchorX="1"
+            />
     </Grid>
 </ContentPage>
