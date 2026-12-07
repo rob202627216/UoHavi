@@ -1,6 +1,7 @@
 using Microsoft.Maui.Controls.Shapes;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using System.Reflection;
 
 namespace UoHavi;
 
@@ -21,7 +22,9 @@ public partial class MapPage : ContentPage
     private int destinationPoint = 1;
     private float THRESHOLD = 1.1f;
 
-    private List<Line> drawnLinks = new List<Line>();
+    private List<View> shapedPoints = new List<View>();
+
+    private List<View> drawnLinks = new List<View>();
 
     private MyMapData map;
 
@@ -60,27 +63,56 @@ public partial class MapPage : ContentPage
         Persona.TranslationX = map.allFloors[currentFloor].points[currentPoint][0];
         Persona.TranslationX = map.allFloors[currentFloor].points[currentPoint][1];
 
+        foreach (int[] p in map.allFloors[currentFloor].points) {
+            foreach(int val in p) {
+                DataLabel.Text += $"{val}, ";
+            }
+            DataLabel.Text += "\n";
+        }
         DrawLinks(map.allFloors[currentFloor]);
     }
 
     private void DrawLinks(FloorData floor) {
         for (int i = 0; i < floor.points.Length; i++)
         {
-            for (int j = 0; j < floor.links[i].Length; j++)
-            {
-                int startX = floor.points[i][0];
-                int startY = floor.points[i][1];
-                int endX = floor.points[floor.links[i][j]][0];
-                int endY = floor.points[floor.links[i][j]][1];
+            int startX = floor.points[i][0];
+            int startY = floor.points[i][1];
 
-                Line linkLine = new Line();
-                linkLine.Stroke = Color.FromArgb("#D7F77C");
-                linkLine.StrokeThickness = 4f;
-                linkLine.X1 = startX;
-                linkLine.Y1 = startY;
-                linkLine.X2 = endX;
-                linkLine.Y2 = endY;
-                _main.Children.Add(linkLine);
+            Image tester = new Image
+            {
+                Source="img_persona.png",
+                WidthRequest = 16,
+                HeightRequest = 16
+            };
+
+            _main.Children.Add(tester);
+            drawnLinks.Add(tester);
+            shapedPoints.Add(tester);
+
+            tester.TranslationX = -startX;
+            tester.TranslationY = -startY;
+        }
+        for (int i = 0; i < shapedPoints.Count; i++) {
+            for (int j = 0; j < floor.links[i].Length; j++) {
+                int target = floor.links[i][j];
+
+                double startX = shapedPoints[i].Bounds.X + (shapedPoints[i].Width / 2);
+                double startY = shapedPoints[i].Bounds.Y + (shapedPoints[i].Height / 2);
+
+                double endX = shapedPoints[target].Bounds.X + (shapedPoints[target].Width / 2);
+                double endY = shapedPoints[target].Bounds.Y + (shapedPoints[target].Height / 2);
+
+                Line linkLine = new Line()
+                {
+                    Stroke = Color.FromArgb("#D7F77C"),
+                    StrokeThickness = 16,
+                    X1 = startX,
+                    Y1 = startY,
+                    X2 = endX,
+                    Y2 = endY
+                };
+
+                _main.Children.Insert(0, linkLine);
                 drawnLinks.Add(linkLine);
             }
         }
@@ -98,7 +130,7 @@ public partial class MapPage : ContentPage
 
     private void CompassChanged(object sender, CompassChangedEventArgs e) {
         double heading = e.Reading.HeadingMagneticNorth;
-        Persona.RotateToAsync(-heading, 250);
+        Persona.RotateToAsync(-heading, 100);
     }
     private void AccelChanged(object sender, AccelerometerChangedEventArgs e) {
         var data = e.Reading.Acceleration;
@@ -116,10 +148,10 @@ public partial class MapPage : ContentPage
             MapBack.TranslationX - (deltaX * 30f),
             MapBack.TranslationY - (deltaY * 30f),
             250);
-        foreach(Line l in drawnLinks) {
-            l.TranslateToAsync(
-                l.TranslationX - (deltaX * 30f),
-                l.TranslationY - (deltaY * 30f)
+        foreach(View v in drawnLinks) {
+            v.TranslateToAsync(
+                v.TranslationX - (deltaX * 30f),
+                v.TranslationY - (deltaY * 30f)
             );
         }
     }

@@ -15,11 +15,13 @@
             x:Name="Persona"
             Source="img_persona.png"
             HeightRequest="75"
+            ZIndex="100"
             SemanticProperties.Description="You" />
         <Image
             x:Name="Pin"
             Source="img_destination.png"
             HeightRequest="75"
+            ZIndex="99"
             SemanticProperties.Description="Your destination" />
         <Label
             x:Name="DataLabel"
