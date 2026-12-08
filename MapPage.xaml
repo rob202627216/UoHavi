@@ -31,6 +31,7 @@
             VerticalOptions="Center"
             Scale=".25"
             AnchorX="1"
+            ZIndex="101"
             />
     </Grid>
 </ContentPage>

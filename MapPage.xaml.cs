@@ -27,10 +27,11 @@ public partial class MapPage : ContentPage
     private float THRESHOLD = 1.1f;
     bool usingSafeMode = false; // accessibility paths
 
-    Color pathColour = Color.FromArgb("#D7F77C"); // normal path colour
+    Color reguPathColour = Color.FromArgb("#D7F77C"); // normal path colour
     Color safePathColour = Color.FromArgb("#3859FF"); // colour for accessibility paths
 
-    private List<View> drawnLinks = new List<View>();
+    private List<View> reguLinks = new List<View>();
+    private List<View> safeLinks = new List<View>();
 
     private MyMapData map;
 
@@ -61,13 +62,20 @@ public partial class MapPage : ContentPage
     private async void OnSafeButtonClick(object? sender, EventArgs e)
     {
         usingSafeMode = !usingSafeMode;
-        if (usingSafeMode) {
+        if (usingSafeMode)
+        {
             SafeModeButton.Source = "img_safe_button_on";
         }
         else {
             SafeModeButton.Source = "img_safe_button_off";
         }
-        
+        TogglePathVisibility(reguLinks, !usingSafeMode);
+        TogglePathVisibility(safeLinks, usingSafeMode);
+    }
+    private void TogglePathVisibility(List<View> linker, bool toggle) {
+        foreach (View v in linker) {
+            v.IsVisible = toggle;
+        }
     }
 
     private async void LoadMapData(string mapName)
@@ -81,18 +89,61 @@ public partial class MapPage : ContentPage
         Persona.TranslationX = map.allFloors[currentFloor].points[currentPoint][0];
         Persona.TranslationX = map.allFloors[currentFloor].points[currentPoint][1];
 
-        DrawLinks(map.allFloors[currentFloor]);
+        reguPath = MapOutPath(map.allFloors[currentFloor], false);
+        safePath = MapOutPath(map.allFloors[currentFloor], true);
+
+        DrawLinks(map.allFloors[currentFloor], reguPath, reguLinks, reguPathColour);
+        DrawLinks(map.allFloors[currentFloor], safePath, safeLinks, safePathColour);
+
+        // hide safe mode path by default
+        TogglePathVisibility(safeLinks, usingSafeMode);
     }
 
-    private void MapOutPath(FloorData floor) {
-        // 
+    private List<int> MapOutPath(FloorData floor, bool findSafestWay) {
+        List<int> newPath = new List<int>();
+        bool foundIt = false;
+        int pointer = 0;
+
+        newPath.Add(pointer);
+
+        while (pointer < floor.links.Length) {
+            for (int i = 0; i < floor.links[pointer].Length; i++)
+            {
+                if (findSafestWay && !floor.safeLinks.Contains(floor.links[pointer][i])) { continue; } // not the safest route.
+                newPath.Add(floor.links[pointer][i]);
+
+                if (currentFloor != destinationFloor)
+                {
+                    // look for nearest updown
+                    if (floor.upDowns.Contains(floor.links[pointer][i]))
+                    {
+                        foundIt = true;
+                        break;
+                    }
+                }
+                else
+                {
+                    // look for destinationPoint
+                    if (destinationPoint == floor.links[pointer][i])
+                    {
+                        foundIt = true;
+                        break;
+                    }
+                }
+            }
+            if (foundIt) { break; }
+            pointer++;
+        }
+
+        return newPath;
     }
 
-    private void DrawLinks(FloorData floor) {
-        for (int i = 0; i < floor.points.Length; i++)
+    private void DrawLinks(FloorData floor, List<int> floorPath, List<View> linker, Color pathColour) {
+        for (int i = 0; i < floorPath.Count; i++)
         {
-            double startX = floor.points[i][0] * -1;
-            double startY = floor.points[i][1] * -1;
+            int pointer = floorPath[i];
+            double startX = floor.points[pointer][0] * -1;
+            double startY = floor.points[pointer][1] * -1;
 
             Image tester = new Image
             {
@@ -102,20 +153,21 @@ public partial class MapPage : ContentPage
             };
 
             _main.Children.Add(tester);
-            drawnLinks.Add(tester);
+            linker.Add(tester);
 
             tester.TranslationX = startX;
             tester.TranslationY = startY;
 
-            for (int j = 0; j < floor.links[i].Length; j++) {
-                int target = floor.links[i][j];
+            for (int j = 0; j < floor.links[pointer].Length; j++) {
+                int target = floor.links[pointer][j];
+                if (!floorPath.Contains(target)) { continue; } // don't draw links we don't need
 
                 double endX = floor.points[target][0] * -1;
                 double endY = floor.points[target][1] * -1;
 
                 Line linkLine = new Line()
                 {
-                    Stroke = Color.FromArgb("#D7F77C"),
+                    Stroke = pathColour,
                     StrokeThickness = 8,
                     X1 = startX + 750,
                     Y1 = startY + 750,
@@ -129,7 +181,7 @@ public partial class MapPage : ContentPage
                 linkLine.VerticalOptions = LayoutOptions.Start;
 
                 _main.Children.Add(linkLine);
-                drawnLinks.Add(linkLine);
+                linker.Add(linkLine);
             }
         }
     }
@@ -146,7 +198,7 @@ public partial class MapPage : ContentPage
 
     private void CompassChanged(object sender, CompassChangedEventArgs e) {
         double heading = e.Reading.HeadingMagneticNorth;
-        Persona.RotateToAsync(-heading, 100);
+        Persona.RotateToAsync(-heading, 150);
     }
     private void AccelChanged(object sender, AccelerometerChangedEventArgs e) {
         var data = e.Reading.Acceleration;
@@ -164,7 +216,14 @@ public partial class MapPage : ContentPage
             MapBack.TranslationX - (deltaX * 30f),
             MapBack.TranslationY - (deltaY * 30f),
             250);
-        foreach(View v in drawnLinks) {
+        foreach(View v in reguLinks) {
+            v.TranslateToAsync(
+                v.TranslationX - (deltaX * 30f),
+                v.TranslationY - (deltaY * 30f)
+            );
+        }
+        foreach (View v in safeLinks)
+        {
             v.TranslateToAsync(
                 v.TranslationX - (deltaX * 30f),
                 v.TranslationY - (deltaY * 30f)
