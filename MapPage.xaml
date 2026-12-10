@@ -33,5 +33,10 @@
             AnchorX="1"
             ZIndex="101"
             />
+        <Label
+            x:Name="DataLabel"
+            TextColor="Red"
+            ZIndex="102"
+            />
     </Grid>
 </ContentPage>

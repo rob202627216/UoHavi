@@ -39,6 +39,7 @@ namespace UoHavi
                         DataLabel.Text = "Invalid QR code. Please scan a QR code on campus.";
                     }
                     else {
+                        // format should be: uohavicode,mapname,startpoint,startfloor
                         string[] reader_data = result.Value.Split(',');
                         string dataMap = reader_data[1];
                         int dataStartPoint = int.Parse(reader_data[2]);

@@ -25,6 +25,11 @@ public partial class MapPage : ContentPage
     private int destinationFloor = 0;
     private int destinationPoint = 1;
     private float THRESHOLD = 1.1f;
+    private double distanceToNorth = 0;
+    private double lastAngle = 0.0;
+    private double lastPersonaRot = 0.0;
+    private double jitterThreshold = 4.0;
+    private bool cachedNorthOffset = false;
     bool usingSafeMode = false; // accessibility paths
 
     Color reguPathColour = Color.FromArgb("#D7F77C"); // normal path colour
@@ -102,7 +107,7 @@ public partial class MapPage : ContentPage
     private List<int> MapOutPath(FloorData floor, bool findSafestWay) {
         List<int> newPath = new List<int>();
         bool foundIt = false;
-        int pointer = 0;
+        int pointer = currentPoint;
 
         newPath.Add(pointer);
 
@@ -145,19 +150,6 @@ public partial class MapPage : ContentPage
             double startX = floor.points[pointer][0] * -1;
             double startY = floor.points[pointer][1] * -1;
 
-            Image tester = new Image
-            {
-                Source="img_persona.png",
-                WidthRequest = 16,
-                HeightRequest = 16
-            };
-
-            _main.Children.Add(tester);
-            linker.Add(tester);
-
-            tester.TranslationX = startX;
-            tester.TranslationY = startY;
-
             for (int j = 0; j < floor.links[pointer].Length; j++) {
                 int target = floor.links[pointer][j];
                 if (!floorPath.Contains(target)) { continue; } // don't draw links we don't need
@@ -168,7 +160,7 @@ public partial class MapPage : ContentPage
                 Line linkLine = new Line()
                 {
                     Stroke = pathColour,
-                    StrokeThickness = 8,
+                    StrokeThickness = 24,
                     X1 = startX + 750,
                     Y1 = startY + 750,
                     X2 = endX + 750,
@@ -198,7 +190,38 @@ public partial class MapPage : ContentPage
 
     private void CompassChanged(object sender, CompassChangedEventArgs e) {
         double heading = e.Reading.HeadingMagneticNorth;
-        Persona.RotateToAsync(-heading, 150);
+        if (!cachedNorthOffset) {
+            cachedNorthOffset = true;
+            distanceToNorth = 360 + heading;
+        }
+
+        double target = -heading + distanceToNorth;
+        double trackedAngle = target;
+
+        if (trackedAngle > 180.0) {
+            trackedAngle = Math.Abs(trackedAngle - 180.0);
+        }
+
+        double difference = 0;
+
+        if (trackedAngle > lastAngle) {
+            difference = trackedAngle - lastAngle;
+        }
+        else {
+            difference = lastAngle - trackedAngle;
+        }
+        lastAngle = trackedAngle;
+
+        DataLabel.Text = difference.ToString("0.000");
+
+        if (difference > jitterThreshold) {
+            // don't rotate
+            Persona.RotateToAsync(lastPersonaRot, 150);
+            return;
+        }
+
+        lastPersonaRot = target;
+        Persona.RotateToAsync(target, 150);
     }
     private void AccelChanged(object sender, AccelerometerChangedEventArgs e) {
         var data = e.Reading.Acceleration;
