@@ -33,9 +33,45 @@
             AnchorX="1"
             ZIndex="101"
             />
+        <ImageButton
+            x:Name="FloorSwapButton"
+            Source="img_floor_button_off.png"
+            Clicked="OnFloorButtonClick"
+            HorizontalOptions="End"
+            VerticalOptions="Center"
+            Scale=".25"
+            AnchorX="1"
+            AnchorY="1"
+            ZIndex="101"
+            />
+        <ImageButton
+            x:Name="RotLockButton"
+            Source="img_lock_button_off.png"
+            Clicked="OnRotLockButtonClick"
+            HorizontalOptions="End"
+            VerticalOptions="Center"
+            Scale=".25"
+            AnchorX="1"
+            AnchorY="-1"
+            ZIndex="101"
+            />
+        <Label
+            x:Name="FloorSwapLabel"
+            TextColor="Black"
+            HorizontalOptions="Center"
+            VerticalOptions="Start"
+            ZIndex="101"
+            IsVisible="False"
+            FontSize="32"
+            AnchorY="-.5"
+            Padding="24"
+            Text="You are changing floors. Press the button again to resume position tracking."
+            HorizontalTextAlignment="Center"
+            BackgroundColor="#FF3D3D"
+            />
         <Label
             x:Name="DataLabel"
-            TextColor="Red"
+            TextColor="Green"
             ZIndex="102"
             />
     </Grid>

@@ -6,6 +6,7 @@ using System.Reflection;
 namespace UoHavi;
 
 public class MyMapData {
+    public string mapId = "";
     public List<FloorData> allFloors = new List<FloorData>();
 }
 public class FloorData {
@@ -14,6 +15,7 @@ public class FloorData {
     public int[][] links { get; set; }
     public int[] safeLinks { get; set; }
     public int[] upDowns { get; set; }
+    public string[] udLinks { get; set; }
 }
 
 public partial class MapPage : ContentPage
@@ -29,6 +31,8 @@ public partial class MapPage : ContentPage
     private double lastAngle = 0.0;
     private double lastPersonaRot = 0.0;
     private double jitterThreshold = 4.0;
+    private bool changingFloors = false;
+    private bool rotationLocked = false;
     private bool cachedNorthOffset = false;
     bool usingSafeMode = false; // accessibility paths
 
@@ -43,15 +47,10 @@ public partial class MapPage : ContentPage
 	public MapPage(string targetMap, int startPoint, int startFloor) {
 		InitializeComponent();
 
-        MapBack.Source = $"img_{targetMap}_floor{startFloor}";
         currentPoint = startPoint;
         currentFloor = startFloor;
 
         LoadMapData(targetMap);
-
-        if (currentFloor != destinationFloor) {
-            Pin.IsVisible = false;
-        }
 
         // start monitoring
         if (Compass.Default.IsSupported) {
@@ -74,9 +73,68 @@ public partial class MapPage : ContentPage
         else {
             SafeModeButton.Source = "img_safe_button_off";
         }
+
+        DataLabel.Text = "reguPath: ";
+        foreach(int p in reguPath) {
+            DataLabel.Text += $"{p}, ";
+        }
+        DataLabel.Text += "\nsafePath: ";
+        foreach (int p in safePath) {
+            DataLabel.Text += $"{p}, ";
+        }
+
         TogglePathVisibility(reguLinks, !usingSafeMode);
         TogglePathVisibility(safeLinks, usingSafeMode);
     }
+    private async void OnFloorButtonClick(object? sender, EventArgs e) {
+        changingFloors = !changingFloors;
+        FloorSwapLabel.IsVisible = changingFloors;
+
+        if (changingFloors) {
+            FloorSwapButton.Source = "img_floor_button_on";
+        }
+        else {
+            FloorSwapButton.Source = "img_floor_button_off";
+            
+            // last point, aka stairs
+            if (usingSafeMode) {
+                currentPoint = safePath[safePath.Count - 1];
+            }
+            else {
+                currentPoint = reguPath[reguPath.Count - 1]; 
+            }
+
+            int curUpDown = 0;
+            for (int i = 0; i < map.allFloors[currentFloor].upDowns.Length; i++) {
+                if (map.allFloors[currentFloor].upDowns[i] == currentPoint) {
+                    curUpDown = i;
+                    break;
+                }
+            }
+
+            string[] udl = map.allFloors[currentFloor].udLinks[curUpDown].Split(':');
+            int udlAsPoint = int.Parse(udl[1]);
+            currentPoint = udlAsPoint;
+
+            currentFloor -= 1;
+            RedrawMap();
+        }
+    }
+
+    private async void OnRotLockButtonClick(object? sender, EventArgs e)
+    {
+        rotationLocked = !rotationLocked;
+
+        if (rotationLocked)
+        {
+            RotLockButton.Source = "img_lock_button_on";
+        }
+        else
+        {
+            RotLockButton.Source = "img_lock_button_off";
+        }
+    }
+
     private void TogglePathVisibility(List<View> linker, bool toggle) {
         foreach (View v in linker) {
             v.IsVisible = toggle;
@@ -88,11 +146,13 @@ public partial class MapPage : ContentPage
         using Stream fileStream = await FileSystem.Current.OpenAppPackageFileAsync($"Maps/{mapName}_data.json");
         using StreamReader r = new StreamReader(fileStream);
 
+        MapBack.Source = $"img_{mapName}_floor{currentFloor}.png";
+
         string content = await r.ReadToEndAsync();
         map = JsonConvert.DeserializeObject<MyMapData>(content);
 
-        Persona.TranslationX = map.allFloors[currentFloor].points[currentPoint][0];
-        Persona.TranslationX = map.allFloors[currentFloor].points[currentPoint][1];
+        MapBack.TranslationX = map.allFloors[currentFloor].points[currentPoint][0];
+        MapBack.TranslationY = map.allFloors[currentFloor].points[currentPoint][1];
 
         reguPath = MapOutPath(map.allFloors[currentFloor], false);
         safePath = MapOutPath(map.allFloors[currentFloor], true);
@@ -102,6 +162,40 @@ public partial class MapPage : ContentPage
 
         // hide safe mode path by default
         TogglePathVisibility(safeLinks, usingSafeMode);
+
+        // draw pin at end
+        Pin.IsVisible = currentFloor == destinationFloor;
+    }
+
+    private void RedrawMap() {
+        MapBack.Source = $"img_{map.mapId}_floor{currentFloor}";
+
+        // redo pathing
+        reguPath.Clear();
+        safePath.Clear();
+        reguPath = MapOutPath(map.allFloors[currentFloor], false);
+        safePath = MapOutPath(map.allFloors[currentFloor], true);
+
+        // redraw links
+        foreach(View v in reguLinks) {
+            _main.Children.Remove(v);
+        }
+        foreach(View v in safeLinks) {
+            _main.Children.Remove(v);
+        }
+
+        reguPath = MapOutPath(map.allFloors[currentFloor], false);
+        safePath = MapOutPath(map.allFloors[currentFloor], true);
+
+        DrawLinks(map.allFloors[currentFloor], reguPath, reguLinks, reguPathColour);
+        DrawLinks(map.allFloors[currentFloor], safePath, safeLinks, safePathColour);
+
+        TogglePathVisibility(safeLinks, usingSafeMode);
+
+        // draw pin at end
+        Pin.TranslationX = map.allFloors[currentFloor].points[destinationPoint][0];
+        Pin.TranslationY = map.allFloors[currentFloor].points[destinationPoint][1];
+        Pin.IsVisible = currentFloor == destinationFloor;
     }
 
     private List<int> MapOutPath(FloorData floor, bool findSafestWay) {
@@ -166,6 +260,7 @@ public partial class MapPage : ContentPage
                     X2 = endX + 750,
                     Y2 = endY + 750
                 };
+                
                 linkLine.TranslationX -= 530;
                 linkLine.TranslationY -= 330;
 
@@ -189,13 +284,14 @@ public partial class MapPage : ContentPage
     }
 
     private void CompassChanged(object sender, CompassChangedEventArgs e) {
+        if (rotationLocked) { return; } // don't rotate if locked
         double heading = e.Reading.HeadingMagneticNorth;
         if (!cachedNorthOffset) {
             cachedNorthOffset = true;
             distanceToNorth = 360 + heading;
         }
 
-        double target = -heading + distanceToNorth;
+        double target = heading + distanceToNorth;
         double trackedAngle = target;
 
         if (trackedAngle > 180.0) {
@@ -212,11 +308,9 @@ public partial class MapPage : ContentPage
         }
         lastAngle = trackedAngle;
 
-        DataLabel.Text = difference.ToString("0.000");
-
         if (difference > jitterThreshold) {
             // don't rotate
-            Persona.RotateToAsync(lastPersonaRot, 150);
+            Persona.Rotation = lastPersonaRot;
             return;
         }
 
@@ -224,6 +318,8 @@ public partial class MapPage : ContentPage
         Persona.RotateToAsync(target, 150);
     }
     private void AccelChanged(object sender, AccelerometerChangedEventArgs e) {
+        if (changingFloors) { return; } // don't update position on floor changing!
+
         var data = e.Reading.Acceleration;
         double magnitude = Math.Sqrt(
             data.X * data.X +
