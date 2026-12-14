@@ -24,10 +24,11 @@ public partial class MapPage : ContentPage
     private List<int> safePath = new List<int>();
     private int currentFloor = 0;
     private int currentPoint = 0;
-    private int destinationFloor = 0;
+    private int destinationFloor = 2;
     private int destinationPoint = 1;
+    private int curUpDown = 0;
     private float THRESHOLD = 1.1f;
-    private float moveFactor = 25f;
+    private float moveFactor = 27.5f;
     private double distanceToNorth = 0;
     private double lastAngle = 0.0;
     private double lastPersonaRot = 0.0;
@@ -79,15 +80,6 @@ public partial class MapPage : ContentPage
             SafeModeButton.Source = "img_safe_button_off";
         }
 
-        DataLabel.Text = "reguPath: ";
-        foreach(int p in reguPath) {
-            DataLabel.Text += $"{p}, ";
-        }
-        DataLabel.Text += "\nsafePath: ";
-        foreach (int p in safePath) {
-            DataLabel.Text += $"{p}, ";
-        }
-
         TogglePathVisibility(reguLinks, !usingSafeMode);
         TogglePathVisibility(safeLinks, usingSafeMode);
     }
@@ -109,18 +101,13 @@ public partial class MapPage : ContentPage
                 currentPoint = reguPath[reguPath.Count - 1]; 
             }
 
-            int curUpDown = 0;
-            for (int i = 0; i < map.allFloors[currentFloor].upDowns.Length; i++) {
-                if (map.allFloors[currentFloor].upDowns[i] == currentPoint) {
-                    curUpDown = i;
-                    break;
-                }
+            int udlAsPoint = 0;
+            for (int i = 0; i < map.allFloors[currentFloor].udLinks.Length; i++) {
+                string[] udl = map.allFloors[currentFloor].udLinks[i].Split(':');
+                udlAsPoint = int.Parse(udl[1]);
+                if (udlAsPoint != curUpDown) { continue; }
             }
-
-            string[] udl = map.allFloors[currentFloor].udLinks[curUpDown].Split(':');
-            int udlAsPoint = int.Parse(udl[1]);
             currentPoint = udlAsPoint;
-
             currentFloor -= 1;
             RedrawMap();
         }
@@ -162,24 +149,40 @@ public partial class MapPage : ContentPage
         reguPath = MapOutPath(map.allFloors[currentFloor], false);
         safePath = MapOutPath(map.allFloors[currentFloor], true);
 
-        DrawLinks(map.allFloors[currentFloor], reguPath, reguLinks, reguPathColour);
-        DrawLinks(map.allFloors[currentFloor], safePath, safeLinks, safePathColour);
+        DataLabel.Text = "reguPath: ";
+        foreach (int p in reguPath)
+        {
+            DataLabel.Text += $"{p}, ";
+        }
+        DataLabel.Text += "\nsafePath: ";
+        foreach (int p in safePath)
+        {
+            DataLabel.Text += $"{p}, ";
+        }
+
+        DrawLinks(map.allFloors[currentFloor], reguPath, reguLinks, reguPathColour, true);
+        DrawLinks(map.allFloors[currentFloor], safePath, safeLinks, safePathColour, true);
 
         // hide safe mode path by default
         TogglePathVisibility(safeLinks, usingSafeMode);
 
         // draw pin at end
+        Pin.TranslationX = map.allFloors[currentFloor].points[destinationPoint][0] * -1;
+        Pin.TranslationY = map.allFloors[currentFloor].points[destinationPoint][1] * -1;
+
         Pin.IsVisible = currentFloor == destinationFloor;
     }
 
     private void RedrawMap() {
         MapBack.Source = $"img_{map.mapId}_floor{currentFloor}";
 
+        // snap map to nearest current point
+        MapBack.TranslationX = map.allFloors[currentFloor].points[currentPoint][0];
+        MapBack.TranslationY = map.allFloors[currentFloor].points[currentPoint][1];
+
         // redo pathing
         reguPath.Clear();
         safePath.Clear();
-        reguPath = MapOutPath(map.allFloors[currentFloor], false);
-        safePath = MapOutPath(map.allFloors[currentFloor], true);
 
         // redraw links
         foreach(View v in reguLinks) {
@@ -192,14 +195,29 @@ public partial class MapPage : ContentPage
         reguPath = MapOutPath(map.allFloors[currentFloor], false);
         safePath = MapOutPath(map.allFloors[currentFloor], true);
 
-        DrawLinks(map.allFloors[currentFloor], reguPath, reguLinks, reguPathColour);
-        DrawLinks(map.allFloors[currentFloor], safePath, safeLinks, safePathColour);
+        DataLabel.Text = "reguPath: ";
+        foreach (int p in reguPath)
+        {
+            DataLabel.Text += $"{p}, ";
+        }
+        DataLabel.Text += "\nsafePath: ";
+        foreach (int p in safePath)
+        {
+            DataLabel.Text += $"{p}, ";
+        }
+
+        DrawLinks(map.allFloors[currentFloor], reguPath, reguLinks, reguPathColour, true);
+        DrawLinks(map.allFloors[currentFloor], safePath, safeLinks, safePathColour, true);
 
         TogglePathVisibility(safeLinks, usingSafeMode);
 
         // draw pin at end
-        Pin.TranslationX = map.allFloors[currentFloor].points[destinationPoint][0];
-        Pin.TranslationY = map.allFloors[currentFloor].points[destinationPoint][1];
+        Pin.TranslationX = map.allFloors[currentFloor].points[destinationPoint][0] * -1;
+        Pin.TranslationY = map.allFloors[currentFloor].points[destinationPoint][1] * -1;
+        Pin.TranslationY += map.allFloors[currentFloor].points[currentPoint][1];
+
+        DataLabel.Text = $"PinX: {Pin.TranslationX}, PinY: {Pin.TranslationY}";
+
         Pin.IsVisible = currentFloor == destinationFloor;
     }
 
@@ -210,10 +228,12 @@ public partial class MapPage : ContentPage
 
         newPath.Add(pointer);
 
-        while (pointer < floor.links.Length) {
+        while (!foundIt) {
             for (int i = 0; i < floor.links[pointer].Length; i++)
             {
                 if (findSafestWay && !floor.safeLinks.Contains(floor.links[pointer][i])) { continue; } // not the safest route.
+                
+                if (newPath.Contains(floor.links[pointer][i])) { continue; } // don't add already existing points to self
                 newPath.Add(floor.links[pointer][i]);
 
                 if (currentFloor != destinationFloor)
@@ -222,6 +242,7 @@ public partial class MapPage : ContentPage
                     if (floor.upDowns.Contains(floor.links[pointer][i]))
                     {
                         foundIt = true;
+                        curUpDown = floor.links[pointer][i];
                         break;
                     }
                 }
@@ -235,14 +256,15 @@ public partial class MapPage : ContentPage
                     }
                 }
             }
-            if (foundIt) { break; }
+
             pointer++;
+            if (pointer > floor.links.Length - 1) { pointer = 0; }
         }
 
         return newPath;
     }
 
-    private void DrawLinks(FloorData floor, List<int> floorPath, List<View> linker, Color pathColour) {
+    private void DrawLinks(FloorData floor, List<int> floorPath, List<View> linker, Color pathColour, bool firstTime) {
         for (int i = 0; i < floorPath.Count; i++)
         {
             int pointer = floorPath[i];
@@ -267,8 +289,12 @@ public partial class MapPage : ContentPage
                 };
 
                 //map.allFloors[currentFloor].points[currentPoint][0]
-                linkLine.TranslationX = map.allFloors[currentFloor].points[currentPoint][0] - 530;
-                linkLine.TranslationY = map.allFloors[currentFloor].points[currentPoint][1] - 330;
+                if (firstTime) {
+                    linkLine.TranslationX = map.allFloors[currentFloor].points[currentPoint][0];
+                    linkLine.TranslationY = map.allFloors[currentFloor].points[currentPoint][1];
+                }
+                linkLine.TranslationX -= 530;
+                linkLine.TranslationY -= 330;
 
                 linkLine.HorizontalOptions = LayoutOptions.Start;
                 linkLine.VerticalOptions = LayoutOptions.Start;
@@ -348,9 +374,13 @@ public partial class MapPage : ContentPage
 
         MapBack.TranslateToAsync(
             MapBack.TranslationX - (deltaX * moveFactor),
-            MapBack.TranslationY - (deltaY * moveFactor),
-            250);
-        foreach(View v in reguLinks) {
+            MapBack.TranslationY - (deltaY * moveFactor)
+            );
+        Pin.TranslateToAsync(
+            Pin.TranslationX - (deltaX * moveFactor),
+            Pin.TranslationY - (deltaY * moveFactor)
+        );
+        foreach (View v in reguLinks) {
             v.TranslateToAsync(
                 v.TranslationX - (deltaX * moveFactor),
                 v.TranslationY - (deltaY * moveFactor)
