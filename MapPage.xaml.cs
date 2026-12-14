@@ -26,7 +26,8 @@ public partial class MapPage : ContentPage
     private int currentPoint = 0;
     private int destinationFloor = 2;
     private int destinationPoint = 1;
-    private int curUpDown = 0;
+    private int reguUpDown = 0;
+    private int safeUpDown = 0;
     private float THRESHOLD = 1.1f;
     private float moveFactor = 27.5f;
     private double distanceToNorth = 0;
@@ -102,11 +103,19 @@ public partial class MapPage : ContentPage
             }
 
             int udlAsPoint = 0;
+            int curUpDown = reguUpDown;
+
+            if (usingSafeMode) {
+                curUpDown = safeUpDown;
+            }
             for (int i = 0; i < map.allFloors[currentFloor].udLinks.Length; i++) {
                 string[] udl = map.allFloors[currentFloor].udLinks[i].Split(':');
-                udlAsPoint = int.Parse(udl[1]);
-                if (udlAsPoint != curUpDown) { continue; }
+                if (int.Parse(udl[1]) == curUpDown) {
+                    udlAsPoint = curUpDown;
+                    break;
+                }
             }
+
             currentPoint = udlAsPoint;
             currentFloor -= 1;
             RedrawMap();
@@ -212,11 +221,17 @@ public partial class MapPage : ContentPage
         TogglePathVisibility(safeLinks, usingSafeMode);
 
         // draw pin at end
-        Pin.TranslationX = map.allFloors[currentFloor].points[destinationPoint][0] * -1;
-        Pin.TranslationY = map.allFloors[currentFloor].points[destinationPoint][1] * -1;
-        Pin.TranslationY += map.allFloors[currentFloor].points[currentPoint][1];
+        int sdX = map.allFloors[currentFloor].points[currentPoint][0];
+        int sdY = map.allFloors[currentFloor].points[currentPoint][1];
 
-        DataLabel.Text = $"PinX: {Pin.TranslationX}, PinY: {Pin.TranslationY}";
+        int edX = map.allFloors[currentFloor].points[destinationPoint][0];
+        int edY = map.allFloors[currentFloor].points[destinationPoint][1];
+
+        Pin.TranslationX = sdX - edX;
+        Pin.TranslationY = sdY - edY;
+        //Pin.TranslationY += map.allFloors[currentFloor].points[currentPoint][1];
+
+        DataLabel.Text += $"\n\nPinX: {Pin.TranslationX}, PinY: {Pin.TranslationY}";
 
         Pin.IsVisible = currentFloor == destinationFloor;
     }
@@ -242,7 +257,12 @@ public partial class MapPage : ContentPage
                     if (floor.upDowns.Contains(floor.links[pointer][i]))
                     {
                         foundIt = true;
-                        curUpDown = floor.links[pointer][i];
+                        if (findSafestWay) {
+                            safeUpDown = floor.links[pointer][i];
+                        }
+                        else {
+                            reguUpDown = floor.links[pointer][i];
+                        }
                         break;
                     }
                 }

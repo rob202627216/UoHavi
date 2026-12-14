@@ -2,12 +2,22 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:zxing="clr-namespace:ZXing.Net.Maui.Controls;assembly=ZXing.Net.MAUI.Controls"
+             BackgroundColor="#D7F77C"
              x:Class="UoHavi.MainPage">
 
     <ScrollView>
         <VerticalStackLayout
             Padding="30,0"
-            Spacing="24">
+            Spacing="24"
+            VerticalOptions="Center">
+            <Label
+                Text="Please scan a valid Campus QR Code"
+                FontSize="32"
+                HorizontalTextAlignment="Center"
+                HorizontalOptions="Center"
+                TextColor="#0D1546"
+                FontAttributes="Bold"
+                />
             <zxing:CameraBarcodeReaderView
                 x:Name="Reader"
                 HeightRequest="400"
@@ -15,6 +25,12 @@
                 IsDetecting="False"
                 HorizontalOptions="Fill"
                 BarcodesDetected="DataDetected" />
+            <Image
+                x:Name="ReaderPreview"
+                HeightRequest="400"
+                Source="img_scanme.png"
+                HorizontalOptions="Fill"
+                />
             <Label
                 x:Name="DataLabel"
                 HorizontalOptions="Fill"
@@ -24,6 +40,7 @@
                 Text="Press to scan QR code." 
                 SemanticProperties.Hint="Scan an on-campus QR code to initiate the map."
                 Clicked="OnStartClicked"
+                Padding="24"
                 HorizontalOptions="Fill" />
         </VerticalStackLayout>
     </ScrollView>

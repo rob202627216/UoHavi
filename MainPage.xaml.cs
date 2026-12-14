@@ -21,6 +21,7 @@ namespace UoHavi
 
         private async void OnStartClicked(object? sender, EventArgs e)
         {
+            ReaderPreview.IsVisible = false;
             Reader.IsVisible = true;
             Reader.IsDetecting = true;
         }
