@@ -27,12 +27,13 @@ public partial class MapPage : ContentPage
     private int destinationFloor = 0;
     private int destinationPoint = 1;
     private float THRESHOLD = 1.1f;
+    private float moveFactor = 25f;
     private double distanceToNorth = 0;
     private double lastAngle = 0.0;
     private double lastPersonaRot = 0.0;
     private double jitterThreshold = 4.0;
     private bool changingFloors = false;
-    private bool rotationLocked = false;
+    private bool rotationLocked = true;
     private bool cachedNorthOffset = false;
     bool usingSafeMode = false; // accessibility paths
 
@@ -53,9 +54,13 @@ public partial class MapPage : ContentPage
         LoadMapData(targetMap);
 
         // start monitoring
-        if (Compass.Default.IsSupported) {
+        /*if (Compass.Default.IsSupported) {
             Compass.Default.ReadingChanged += CompassChanged;
             Compass.Default.Start(SensorSpeed.Game);
+        }*/
+        if (Gyroscope.Default.IsSupported) {
+            Gyroscope.Default.ReadingChanged += GyroChanged;
+            Gyroscope.Default.Start(SensorSpeed.Game);
         }
         if (Accelerometer.Default.IsSupported) {
             Accelerometer.Default.ReadingChanged += AccelChanged;
@@ -260,9 +265,10 @@ public partial class MapPage : ContentPage
                     X2 = endX + 750,
                     Y2 = endY + 750
                 };
-                
-                linkLine.TranslationX -= 530;
-                linkLine.TranslationY -= 330;
+
+                //map.allFloors[currentFloor].points[currentPoint][0]
+                linkLine.TranslationX = map.allFloors[currentFloor].points[currentPoint][0] - 530;
+                linkLine.TranslationY = map.allFloors[currentFloor].points[currentPoint][1] - 330;
 
                 linkLine.HorizontalOptions = LayoutOptions.Start;
                 linkLine.VerticalOptions = LayoutOptions.Start;
@@ -276,10 +282,12 @@ public partial class MapPage : ContentPage
     protected override void OnDisappearing()
     {
         base.OnDisappearing();
-        Compass.Default.ReadingChanged -= CompassChanged;
+        //Compass.Default.ReadingChanged -= CompassChanged;
+        Gyroscope.Default.ReadingChanged -= GyroChanged;
         Accelerometer.Default.ReadingChanged -= AccelChanged;
 
-        Compass.Default.Stop();
+        //Compass.Default.Stop();
+        Gyroscope.Default.Stop();
         Accelerometer.Default.Stop();
     }
 
@@ -291,7 +299,7 @@ public partial class MapPage : ContentPage
             distanceToNorth = 360 + heading;
         }
 
-        double target = heading + distanceToNorth;
+        double target = heading - distanceToNorth;
         double trackedAngle = target;
 
         if (trackedAngle > 180.0) {
@@ -317,8 +325,15 @@ public partial class MapPage : ContentPage
         lastPersonaRot = target;
         Persona.RotateToAsync(target, 150);
     }
+
+    private void GyroChanged(object sender, GyroscopeChangedEventArgs e) {
+        if (rotationLocked) { return; }
+        double rot = e.Reading.AngularVelocity.Z;
+        Persona.Rotation -= rot * 1.15f;
+    }
+
     private void AccelChanged(object sender, AccelerometerChangedEventArgs e) {
-        if (changingFloors) { return; } // don't update position on floor changing!
+        if (changingFloors || rotationLocked) { return; } // don't update position on floor changing!
 
         var data = e.Reading.Acceleration;
         double magnitude = Math.Sqrt(
@@ -332,20 +347,20 @@ public partial class MapPage : ContentPage
         double deltaY = -magnitude * Math.Cos(personaRadians);
 
         MapBack.TranslateToAsync(
-            MapBack.TranslationX - (deltaX * 30f),
-            MapBack.TranslationY - (deltaY * 30f),
+            MapBack.TranslationX - (deltaX * moveFactor),
+            MapBack.TranslationY - (deltaY * moveFactor),
             250);
         foreach(View v in reguLinks) {
             v.TranslateToAsync(
-                v.TranslationX - (deltaX * 30f),
-                v.TranslationY - (deltaY * 30f)
+                v.TranslationX - (deltaX * moveFactor),
+                v.TranslationY - (deltaY * moveFactor)
             );
         }
         foreach (View v in safeLinks)
         {
             v.TranslateToAsync(
-                v.TranslationX - (deltaX * 30f),
-                v.TranslationY - (deltaY * 30f)
+                v.TranslationX - (deltaX * moveFactor),
+                v.TranslationY - (deltaY * moveFactor)
             );
         }
     }

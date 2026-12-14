@@ -46,7 +46,7 @@
             />
         <ImageButton
             x:Name="RotLockButton"
-            Source="img_lock_button_off.png"
+            Source="img_lock_button_on.png"
             Clicked="OnRotLockButtonClick"
             HorizontalOptions="End"
             VerticalOptions="Center"
